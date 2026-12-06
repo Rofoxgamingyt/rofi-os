@@ -103,7 +103,7 @@ class MainActivity : Activity() {
             setHintTextColor(secondaryText)
             setTextColor(primaryText)
             textSize = 15f
-            singleLine = true
+            isSingleLine = true
             background = roundedBackground(panelColor, 18)
             setPadding(dp(18), dp(12), dp(18), dp(12))
         }
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         ))
 
         val footer = TextView(this).apply {
-            text = "ROFI OS  •  0.1.0"
+            text = "ROFI OS  •  0.1.1"
             textSize = 11f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(105, 105, 110))
@@ -194,7 +194,7 @@ class MainActivity : Activity() {
             ))
 
             val params = GridLayout.LayoutParams().apply {
-                width = width
+                this.width = width
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
             }
             appGrid.addView(item, params)
