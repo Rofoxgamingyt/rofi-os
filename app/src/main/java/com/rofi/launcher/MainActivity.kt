@@ -712,7 +712,7 @@ class MainActivity : Activity() {
         menuItem("Sprachsuche", "Eine Suche per Sprache starten") { startVoiceSearch() }
         menuItem("Websuche", "Das Internet direkt aus ROFI durchsuchen") { showWebSearch() }
         menuItem("Kalender", "Deinen Android-Kalender öffnen") { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
-        menuItem("Uhr & Wecker", "Uhr, Wecker und Timer-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_CLOCK, "Uhr") }
+        menuItem("Uhr & Wecker", "Uhr, Wecker und Timer-App öffnen") { openCategoryApp("android.intent.category.APP_CLOCK", "Uhr") }
         menuItem("Kamera", "Kamera-App starten") { openSystemIntent(Intent(MediaStore.ACTION_IMAGE_CAPTURE), "Kamera") }
         menuItem("Telefon", "Telefon-App mit Wähltastatur öffnen") { openSystemIntent(Intent(Intent.ACTION_DIAL), "Telefon") }
         menuItem("Kontakte", "Gespeicherte Kontakte öffnen") { openCategoryApp(Intent.CATEGORY_APP_CONTACTS, "Kontakte") }
