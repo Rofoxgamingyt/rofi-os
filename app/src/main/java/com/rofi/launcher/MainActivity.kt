@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private var downY = 0f
     private var flashlightOn = false
     private var brightnessPermissionRequested = false
+    private var appGridColumns = 4
 
     private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
@@ -70,6 +71,8 @@ class MainActivity : Activity() {
             getSharedPreferences("rofi_settings", MODE_PRIVATE)
                 .getStringSet("favorites", emptySet()) ?: emptySet()
         )
+        appGridColumns = getSharedPreferences("rofi_settings", MODE_PRIVATE)
+            .getInt("app_grid_columns", 4).coerceIn(3, 5)
         buildHome()
         loadApps()
         clockHandler.post(clockRunnable)
@@ -112,6 +115,8 @@ class MainActivity : Activity() {
 
         val topLabel = TextView(this).apply {
             text = "ROFI"
+            setOnClickListener { showRofiMenu() }
+            setOnLongClickListener { showRofiMenu(); true }
             textSize = 12f
             letterSpacing = 0.28f
             setTextColor(secondaryText)
@@ -168,6 +173,12 @@ class MainActivity : Activity() {
         root.addView(appsButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(58)
         ).apply { topMargin = dp(12) })
+
+        val toolsButton = actionButton("◈", "ROFI MENÜ")
+        toolsButton.setOnClickListener { showRofiMenu() }
+        root.addView(toolsButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
+        ).apply { topMargin = dp(8) })
 
         val gestureHint = TextView(this).apply {
             text = "NACH OBEN WISCHEN · KONTROLLZENTRUM"
@@ -264,7 +275,7 @@ class MainActivity : Activity() {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
         }
-        val grid = GridLayout(this).apply { columnCount = 4 }
+        val grid = GridLayout(this).apply { columnCount = appGridColumns }
         scroll.addView(grid)
         root.addView(scroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
@@ -617,6 +628,251 @@ class MainActivity : Activity() {
                 0f, 0f, 0f, 0f
             )
         }
+
+
+    private fun showRofiMenu() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(24), dp(22), dp(22))
+            background = roundedBackground(panelColor, 24)
+        }
+        root.addView(TextView(this).apply {
+            text = "ROFI"
+            textSize = 25f
+            letterSpacing = 0.12f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setPadding(0, 0, 0, dp(4))
+        })
+        root.addView(TextView(this).apply {
+            text = "Dein Smartphone. Deine Oberfläche."
+            textSize = 12f
+            setTextColor(secondaryText)
+            setPadding(0, 0, 0, dp(18))
+        })
+        fun menuItem(title: String, detail: String, action: () -> Unit) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBackground(tileColor, 16)
+                setPadding(dp(15), dp(12), dp(15), dp(12))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dialog.dismiss(); action() }
+            }
+            item.addView(TextView(this).apply {
+                text = title
+                textSize = 14f
+                setTextColor(primaryText)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            item.addView(TextView(this).apply {
+                text = detail
+                textSize = 11f
+                setTextColor(secondaryText)
+                setPadding(0, dp(3), 0, 0)
+            })
+            root.addView(item, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
+        }
+        menuItem("ROFI Notes", "Notizen lokal auf diesem Gerät speichern") { showNotes() }
+        menuItem("Akku & Gerät", "Akkustand, Temperatur und Speicherübersicht") { showDeviceDashboard() }
+        menuItem("App-Übersicht", "Rastergröße und App-Suche einstellen") { showLauncherSettings() }
+        menuItem("Benachrichtigungen", "Android-Benachrichtigungseinstellungen öffnen") {
+            openSettings("android.settings.APP_NOTIFICATION_SETTINGS")
+        }
+        menuItem("Systemeinstellungen", "Alle Android-Systemeinstellungen öffnen") {
+            openSettings(Settings.ACTION_SETTINGS)
+        }
+        menuItem("Über ROFI", "ROFI OS 0.4.0 · Gesture Edition") { showAbout() }
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+            .apply { topMargin = dp(8) })
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.55f)
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun showNotes() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(18))
+            background = roundedBackground(panelColor, 22)
+        }
+        root.addView(TextView(this).apply {
+            text = "ROFI NOTES"
+            textSize = 20f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        root.addView(TextView(this).apply {
+            text = "Deine Notizen werden lokal auf diesem Gerät gespeichert."
+            textSize = 11f
+            setTextColor(secondaryText)
+            setPadding(0, dp(4), 0, dp(12))
+        })
+        val editor = EditText(this).apply {
+            hint = "Notiz eingeben ..."
+            setHintTextColor(secondaryText)
+            setTextColor(primaryText)
+            textSize = 14f
+            gravity = Gravity.TOP or Gravity.START
+            minLines = 8
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = roundedBackground(tileColor, 14)
+            setText(getSharedPreferences("rofi_notes", MODE_PRIVATE).getString("content", "") ?: "")
+        }
+        root.addView(editor, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(210)
+        ))
+        val save = actionButton("✓", "NOTIZ SPEICHERN").apply {
+            setOnClickListener {
+                getSharedPreferences("rofi_notes", MODE_PRIVATE).edit()
+                    .putString("content", editor.text.toString()).apply()
+                Toast.makeText(this@MainActivity, "Notiz gespeichert", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        root.addView(save, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50))
+            .apply { topMargin = dp(12) })
+        dialog.setContentView(root)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun showDeviceDashboard() {
+        val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val percent = if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+        val status = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == android.os.BatteryManager.BATTERY_STATUS_FULL
+        val temp = battery?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+        val voltage = battery?.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, -1) ?: -1
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val totalGb = stat.totalBytes / (1024.0 * 1024 * 1024)
+        val freeGb = stat.availableBytes / (1024.0 * 1024 * 1024)
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(20))
+            background = roundedBackground(panelColor, 22)
+        }
+        root.addView(TextView(this).apply {
+            text = "AKKU & GERÄT"
+            textSize = 20f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        val details = buildString {
+            append("\nAkku: ").append(if (percent >= 0) "$percent %" else "Nicht verfügbar")
+            append("\nStatus: ").append(if (charging) "Wird geladen" else "Nicht am Laden")
+            append("\nTemperatur: ").append(if (temp >= 0) String.format(Locale.getDefault(), "%.1f °C", temp / 10f) else "Nicht verfügbar")
+            append("\nSpannung: ").append(if (voltage > 0) "$voltage mV" else "Nicht verfügbar")
+            append("\n\nSpeicher belegt: ").append(String.format(Locale.getDefault(), "%.1f GB", totalGb - freeGb))
+            append("\nSpeicher frei: ").append(String.format(Locale.getDefault(), "%.1f GB", freeGb))
+            append("\nGesamtspeicher: ").append(String.format(Locale.getDefault(), "%.1f GB", totalGb))
+        }
+        root.addView(TextView(this).apply {
+            text = details
+            textSize = 14f
+            setTextColor(primaryText)
+            setLineSpacing(dp(5).toFloat(), 1f)
+            setPadding(0, dp(12), 0, dp(18))
+        })
+        val batterySettings = actionButton("↗", "AKKU-EINSTELLUNGEN").apply {
+            setOnClickListener { dialog.dismiss(); openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+        }
+        root.addView(batterySettings, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+            .apply { topMargin = dp(8) })
+        dialog.setContentView(root)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun showLauncherSettings() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(20))
+            background = roundedBackground(panelColor, 22)
+        }
+        root.addView(TextView(this).apply {
+            text = "ROFI EINSTELLUNGEN"
+            textSize = 19f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        root.addView(TextView(this).apply {
+            text = "Spalten in der App-Übersicht"
+            textSize = 12f
+            setTextColor(secondaryText)
+            setPadding(0, dp(14), 0, dp(8))
+        })
+        val choices = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf(3, 4, 5).forEach { count ->
+            val choice = actionButton(if (appGridColumns == count) "✓" else " ", "$count SPALTEN")
+            choice.setOnClickListener {
+                appGridColumns = count
+                getSharedPreferences("rofi_settings", MODE_PRIVATE).edit()
+                    .putInt("app_grid_columns", count).apply()
+                Toast.makeText(this, "App-Raster auf $count Spalten gesetzt", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            choices.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                setMargins(dp(3), 0, dp(3), 0)
+            })
+        }
+        root.addView(choices)
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+            .apply { topMargin = dp(14) })
+        dialog.setContentView(root)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+
+    private fun showAbout() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("ROFI OS 0.4.0")
+            .setMessage("Gesture Edition\n\nEine moderne Android-Launcher-Oberfläche mit Favoriten, App-Suche, Kontrollzentrum, Notizen und Geräteübersicht. Android bleibt das zugrunde liegende Betriebssystem.")
+            .setPositiveButton("OK", null)
+            .show()
+    }
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
