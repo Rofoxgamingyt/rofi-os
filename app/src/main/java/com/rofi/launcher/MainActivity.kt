@@ -15,6 +15,8 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
+import android.widget.Toast
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -32,6 +34,8 @@ class MainActivity : Activity() {
     private lateinit var clockView: TextView
     private lateinit var dateView: TextView
     private lateinit var appGrid: GridLayout
+    private lateinit var favoritesBar: LinearLayout
+    private val favoritePackages = linkedSetOf<String>()
     private lateinit var searchField: EditText
     private var apps: List<ResolveInfo> = emptyList()
 
@@ -54,6 +58,7 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
+        favoritePackages.addAll(getSharedPreferences("rofi_settings", MODE_PRIVATE).getStringSet("favorites", emptySet()) ?: emptySet())
         buildScreen()
         loadApps()
         clockHandler.post(clockRunnable)
@@ -98,6 +103,28 @@ class MainActivity : Activity() {
         header.addView(dateView)
         root.addView(header)
 
+        val favoritesTitle = TextView(this).apply {
+            text = "FAVORITEN"
+            textSize = 11f
+            letterSpacing = 0.16f
+            setTextColor(secondaryText)
+            setPadding(dp(2), 0, 0, dp(10))
+        }
+        root.addView(favoritesTitle)
+
+        val favoritesScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        favoritesBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        favoritesScroll.addView(favoritesBar)
+        root.addView(favoritesScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(78)
+        ))
+
         searchField = EditText(this).apply {
             hint = "Apps durchsuchen"
             setHintTextColor(secondaryText)
@@ -135,7 +162,7 @@ class MainActivity : Activity() {
         ))
 
         val footer = TextView(this).apply {
-            text = "ROFI OS  •  0.1.1"
+            text = "ROFI OS  •  0.2.0"
             textSize = 11f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(105, 105, 110))
@@ -172,6 +199,10 @@ class MainActivity : Activity() {
                 isFocusable = true
                 background = roundedBackground(Color.TRANSPARENT, 14)
                 setOnClickListener { launchApp(info) }
+                setOnLongClickListener {
+                    toggleFavorite(info)
+                    true
+                }
             }
 
             val icon = ImageView(this).apply {
@@ -198,6 +229,58 @@ class MainActivity : Activity() {
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
             }
             appGrid.addView(item, params)
+        }
+        renderFavorites()
+    }
+
+    private fun toggleFavorite(info: ResolveInfo) {
+        val packageName = info.activityInfo.packageName
+        if (favoritePackages.contains(packageName)) {
+            favoritePackages.remove(packageName)
+            Toast.makeText(this, "Aus Favoriten entfernt", Toast.LENGTH_SHORT).show()
+        } else {
+            if (favoritePackages.size >= 6) {
+                Toast.makeText(this, "Maximal 6 Favoriten", Toast.LENGTH_SHORT).show()
+                return
+            }
+            favoritePackages.add(packageName)
+            Toast.makeText(this, "Zu Favoriten hinzugefügt", Toast.LENGTH_SHORT).show()
+        }
+        getSharedPreferences("rofi_settings", MODE_PRIVATE).edit()
+            .putStringSet("favorites", favoritePackages.toSet()).apply()
+        renderFavorites()
+    }
+
+    private fun renderFavorites() {
+        if (!::favoritesBar.isInitialized) return
+        favoritesBar.removeAllViews()
+        val favoriteApps = apps.filter { favoritePackages.contains(it.activityInfo.packageName) }
+        favoriteApps.forEach { info ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                setOnClickListener { launchApp(info) }
+                setOnLongClickListener {
+                    toggleFavorite(info)
+                    true
+                }
+            }
+            val icon = ImageView(this).apply {
+                setImageDrawable(info.loadIcon(packageManager))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            item.addView(icon, LinearLayout.LayoutParams(dp(34), dp(34)))
+            val label = TextView(this).apply {
+                text = info.loadLabel(packageManager).toString()
+                textSize = 9f
+                setTextColor(secondaryText)
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            item.addView(label, LinearLayout.LayoutParams(dp(58), dp(18)))
+            favoritesBar.addView(item)
         }
     }
 
