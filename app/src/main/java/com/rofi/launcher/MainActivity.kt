@@ -21,6 +21,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.widget.Chronometer
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.ImageView
@@ -282,7 +283,7 @@ class MainActivity : Activity() {
         ))
         fun render(query: String) {
             grid.removeAllViews()
-            val width = (resources.displayMetrics.widthPixels - dp(44)) / 4
+            val width = (resources.displayMetrics.widthPixels - dp(44)) / appGridColumns
             apps.filter {
                 it.loadLabel(packageManager).toString().contains(query.trim(), true)
             }.forEach { info ->
@@ -682,6 +683,7 @@ class MainActivity : Activity() {
         menuItem("Einstellungen", "ROFI-Oberfläche und Gesten konfigurieren") { showLauncherSettings() }
         menuItem("Taschenrechner", "Grundrechenarten direkt in ROFI") { showCalculator() }
         menuItem("Timer", "Countdown direkt in ROFI starten") { showTimer() }
+        menuItem("Stoppuhr", "Zeit messen und pausieren") { showStopwatch() }
         menuItem("App-Übersicht", "Rastergröße und App-Suche einstellen") { showLauncherSettings() }
         menuItem("Benachrichtigungen", "Android-Benachrichtigungseinstellungen öffnen") {
             openSettings("android.settings.APP_NOTIFICATION_SETTINGS")
@@ -689,7 +691,7 @@ class MainActivity : Activity() {
         menuItem("Systemeinstellungen", "Alle Android-Systemeinstellungen öffnen") {
             openSettings(Settings.ACTION_SETTINGS)
         }
-        menuItem("Über ROFI", "ROFI OS 0.4.0 · Gesture Edition") { showAbout() }
+        menuItem("Über ROFI", "ROFI OS 0.5.1 · Gesture Edition") { showAbout() }
         val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
         root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
             .apply { topMargin = dp(8) })
@@ -983,10 +985,70 @@ class MainActivity : Activity() {
         dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)), ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
+
+    private fun showStopwatch() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(20))
+            background = roundedBackground(panelColor, 22)
+        }
+        root.addView(TextView(this).apply {
+            text = "ROFI STOPPUHR"
+            textSize = 20f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        val chronometer = Chronometer(this).apply {
+            textSize = 34f
+            setTextColor(primaryText)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(24), 0, dp(24))
+            base = android.os.SystemClock.elapsedRealtime()
+        }
+        root.addView(chronometer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(92)))
+        var running = false
+        var elapsed = 0L
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        val startStop = actionButton("▶", "START")
+        startStop.setOnClickListener {
+            if (running) {
+                elapsed = android.os.SystemClock.elapsedRealtime() - chronometer.base
+                chronometer.stop()
+                startStop.text = "▶  WEITER"
+            } else {
+                chronometer.base = android.os.SystemClock.elapsedRealtime() - elapsed
+                chronometer.start()
+                startStop.text = "Ⅱ  PAUSE"
+            }
+            running = !running
+        }
+        val reset = actionButton("↺", "RESET")
+        reset.setOnClickListener {
+            chronometer.stop()
+            elapsed = 0L
+            chronometer.base = android.os.SystemClock.elapsedRealtime()
+            chronometer.text = "00:00"
+            running = false
+            startStop.text = "▶  START"
+        }
+        controls.addView(startStop, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(5), 0) })
+        controls.addView(reset, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(5), 0, 0, 0) })
+        root.addView(controls)
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { chronometer.stop(); dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(10) })
+        dialog.setContentView(root)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.setOnDismissListener { chronometer.stop() }
+    }
+
     private fun showAbout() {
         android.app.AlertDialog.Builder(this)
-            .setTitle("ROFI OS 0.4.0")
-            .setMessage("Gesture Edition\n\nMit Favoriten, App-Suche, Kontrollzentrum, Notizen, Geräteübersicht, Einstellungen, Rechner und Timer. Android bleibt das zugrunde liegende Betriebssystem.")
+            .setTitle("ROFI OS 0.5.1")
+            .setMessage("Gesture Edition\n\nMit Favoriten, App-Suche, Kontrollzentrum, Notizen, Geräteübersicht, Einstellungen, Rechner, Timer und Stoppuhr. Android bleibt das zugrunde liegende Betriebssystem.")
             .setPositiveButton("OK", null)
             .show()
     }
