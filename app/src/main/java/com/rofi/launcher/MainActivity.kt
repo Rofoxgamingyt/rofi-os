@@ -382,12 +382,12 @@ class MainActivity : Activity() {
         }
         addQuickTile(grid, "◉", "WLAN", "Internet") { openInternetPanel() }
         addQuickTile(grid, "▴", "Mobile Daten", "Internet") { openInternetPanel() }
-        addQuickTile(grid, "ᛒ", "Bluetooth", "Bluetooth") { openPanel(Settings.Panel.ACTION_BLUETOOTH, Settings.ACTION_BLUETOOTH_SETTINGS) }
+        addQuickTile(grid, "ᛒ", "Bluetooth", "Bluetooth") { openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
         addQuickTile(grid, "✈", "Flugmodus", "System") { openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS) }
         addQuickTile(grid, "☼", "Taschenlampe", if (flashlightOn) "Ein" else "Aus") { toggleFlashlight() }
         addQuickTile(grid, "◐", "Nicht stören", "System") { toggleDoNotDisturb() }
         addQuickTile(grid, "▤", "Akku", "Energiesparen") { openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
-        addQuickTile(grid, "⟳", "Display", "Anzeige") { openPanel(Settings.Panel.ACTION_DISPLAY, Settings.ACTION_DISPLAY_SETTINGS) }
+        addQuickTile(grid, "⟳", "Display", "Anzeige") { openSettings(Settings.ACTION_DISPLAY_SETTINGS) }
         content.addView(grid)
 
         addSliderSection(content, "Helligkeit", 255, getBrightness()) { value ->
