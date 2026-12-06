@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -140,6 +141,9 @@ class MainActivity : Activity() {
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
         }
+        clockView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_CLOCK, "Uhr") }
+        clockView.setOnLongClickListener { showStopwatch(); true }
+        dateView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
         root.addView(clockView)
         root.addView(dateView)
 
@@ -679,6 +683,18 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = dp(8) })
         }
         menuItem("ROFI Notes", "Notizen lokal auf diesem Gerät speichern") { showNotes() }
+        menuItem("Websuche", "Das Internet direkt aus ROFI durchsuchen") { showWebSearch() }
+        menuItem("Kalender", "Deinen Android-Kalender öffnen") { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
+        menuItem("Uhr & Wecker", "Uhr, Wecker und Timer-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_CLOCK, "Uhr") }
+        menuItem("Kamera", "Kamera-App starten") { openSystemIntent(Intent(MediaStore.ACTION_IMAGE_CAPTURE), "Kamera") }
+        menuItem("Telefon", "Telefon-App mit Wähltastatur öffnen") { openSystemIntent(Intent(Intent.ACTION_DIAL), "Telefon") }
+        menuItem("Kontakte", "Gespeicherte Kontakte öffnen") { openCategoryApp(Intent.CATEGORY_APP_CONTACTS, "Kontakte") }
+        menuItem("Dateien", "Dateimanager öffnen") { openCategoryApp(Intent.CATEGORY_APP_FILES, "Dateien") }
+        menuItem("Musik", "Musik-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_MUSIC, "Musik") }
+        menuItem("E-Mail", "E-Mail-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_EMAIL, "E-Mail") }
+        menuItem("Browser", "Standardbrowser starten") { openCategoryApp(Intent.CATEGORY_APP_BROWSER, "Browser") }
+        menuItem("Karten", "Karten- oder Navigations-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_MAPS, "Karten") }
+        menuItem("Galerie", "Fotos und Videos ansehen") { openCategoryApp(Intent.CATEGORY_APP_GALLERY, "Galerie") }
         menuItem("Akku & Gerät", "Akkustand, Temperatur und Speicherübersicht") { showDeviceDashboard() }
         menuItem("Einstellungen", "ROFI-Oberfläche und Gesten konfigurieren") { showLauncherSettings() }
         menuItem("Taschenrechner", "Grundrechenarten direkt in ROFI") { showCalculator() }
@@ -691,11 +707,12 @@ class MainActivity : Activity() {
         menuItem("Systemeinstellungen", "Alle Android-Systemeinstellungen öffnen") {
             openSettings(Settings.ACTION_SETTINGS)
         }
-        menuItem("Über ROFI", "ROFI OS 0.5.1 · Gesture Edition") { showAbout() }
+        menuItem("Über ROFI", "ROFI OS 0.6.0 · Gesture Edition") { showAbout() }
         val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
         root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
             .apply { topMargin = dp(8) })
-        dialog.setContentView(root)
+        val menuScroll = ScrollView(this).apply { isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER; addView(root) }
+        dialog.setContentView(menuScroll)
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -710,6 +727,29 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun openCategoryApp(category: String, label: String) {
+        openSystemIntent(Intent(Intent.ACTION_MAIN).addCategory(category), label)
+    }
+
+    private fun openSystemIntent(intent: Intent, label: String) {
+        try {
+            if (intent.resolveActivity(packageManager) != null) startActivity(intent)
+            else Toast.makeText(this, "Keine passende App für $label gefunden.", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "$label konnte nicht geöffnet werden.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showWebSearch() {
+        val field = EditText(this).apply { hint = "Suchbegriff eingeben"; setSingleLine(true); setTextColor(primaryText); setHintTextColor(secondaryText) }
+        android.app.AlertDialog.Builder(this).setTitle("ROFI WEB-SUCHE")
+            .setMessage("Suche über deine verfügbare Such-App oder den Browser.")
+            .setView(field).setNegativeButton("Abbrechen", null)
+            .setPositiveButton("Suchen") { _, _ ->
+                val query = field.text.toString().trim()
+                if (query.isNotEmpty()) openSystemIntent(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query), "Websuche")
+            }.show()
+    }
     private fun showNotes() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
