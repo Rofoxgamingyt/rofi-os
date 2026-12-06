@@ -13,6 +13,8 @@ import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.provider.MediaStore
+import android.text.Editable
+import android.text.TextWatcher
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -1181,7 +1183,11 @@ class MainActivity : Activity() {
             val words = value.trim().split(Regex("\\s+")).count { it.isNotBlank() }
             stats.text = "Zeichen: ${value.length}\nZeichen ohne Leerzeichen: ${value.count { !it.isWhitespace() }}\nWörter: ${if (value.isBlank()) 0 else words}\nAbsätze: ${if (value.isBlank()) 0 else value.split(Regex("\\n\\s*\\n")).size}"
         }
-        input.addTextChangedListener(SimpleTextWatcher { updateStats() })
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { updateStats() }
+            override fun afterTextChanged(s: Editable?) {}
+        })
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), 0)
