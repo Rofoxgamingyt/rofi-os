@@ -733,8 +733,7 @@ class MainActivity : Activity() {
 
     private fun openSystemIntent(intent: Intent, label: String) {
         try {
-            if (intent.resolveActivity(packageManager) != null) startActivity(intent)
-            else Toast.makeText(this, "Keine passende App für $label gefunden.", Toast.LENGTH_SHORT).show()
+            startActivity(intent)
         } catch (_: Exception) {
             Toast.makeText(this, "$label konnte nicht geöffnet werden.", Toast.LENGTH_SHORT).show()
         }
