@@ -323,6 +323,16 @@ class MainActivity : Activity() {
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
+    private fun launchApp(info: ResolveInfo) {
+        try {
+            val intent = packageManager.getLaunchIntentForPackage(info.activityInfo.packageName)
+            if (intent != null) startActivity(intent)
+            else Toast.makeText(this, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "App konnte nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun toggleFavorite(info: ResolveInfo) {
         val packageName = info.activityInfo.packageName
         if (favoritePackages.contains(packageName)) {
@@ -439,7 +449,7 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(10), dp(10), dp(10))
             isClickable = true
             isFocusable = true
-            setOnClickListener(action)
+            setOnClickListener { action() }
         }
         val glyph = TextView(this).apply {
             text = symbol
