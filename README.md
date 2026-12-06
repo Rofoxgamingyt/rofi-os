@@ -2,12 +2,15 @@
 
 ROFI OS is a personal Android experience project. The first milestone is a lightweight Android launcher for compatible Android phones.
 
-## Current milestone: ROFI Launcher 0.1.0
+## Current milestone: ROFI Launcher 0.2.0
 
 - Graphite-black interface
 - Minimal white and grey typography
 - Large clock and date
 - Searchable app drawer
+- Favorites dock with up to six pinned apps
+- Long-press an app to add or remove it from favorites
+- Favorites are saved on the device
 - Launch installed Android apps
 - Android HOME launcher entry point
 - GitHub Actions workflow to build a debug APK
