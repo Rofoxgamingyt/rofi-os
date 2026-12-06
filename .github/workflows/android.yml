@@ -1,4 +1,4 @@
-name: Build ROFI OS Android app (0.6.0)
+name: Build ROFI OS Android app (0.6.1)
 
 on:
   push:
