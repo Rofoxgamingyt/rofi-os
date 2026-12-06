@@ -1055,11 +1055,11 @@ class MainActivity : Activity() {
             if (running) {
                 elapsed = android.os.SystemClock.elapsedRealtime() - chronometer.base
                 chronometer.stop()
-                startStop.text = "▶  WEITER"
+                (startStop.getChildAt(1) as TextView).text = "WEITER"
             } else {
                 chronometer.base = android.os.SystemClock.elapsedRealtime() - elapsed
                 chronometer.start()
-                startStop.text = "Ⅱ  PAUSE"
+                (startStop.getChildAt(1) as TextView).text = "PAUSE"
             }
             running = !running
         }
@@ -1070,7 +1070,7 @@ class MainActivity : Activity() {
             chronometer.base = android.os.SystemClock.elapsedRealtime()
             chronometer.text = "00:00"
             running = false
-            startStop.text = "▶  START"
+            (startStop.getChildAt(1) as TextView).text = "START"
         }
         controls.addView(startStop, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(5), 0) })
         controls.addView(reset, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(5), 0, 0, 0) })
@@ -1086,7 +1086,7 @@ class MainActivity : Activity() {
 
     private fun showAbout() {
         android.app.AlertDialog.Builder(this)
-            .setTitle("ROFI OS 0.5.1")
+            .setTitle("ROFI OS 0.6.0")
             .setMessage("Gesture Edition\n\nMit Favoriten, App-Suche, Kontrollzentrum, Notizen, Geräteübersicht, Einstellungen, Rechner, Timer und Stoppuhr. Android bleibt das zugrunde liegende Betriebssystem.")
             .setPositiveButton("OK", null)
             .show()
