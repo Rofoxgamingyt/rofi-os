@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
         }
-        clockView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_CLOCK, "Uhr") }
+        clockView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_ALARM, "Uhr") }
         clockView.setOnLongClickListener { showStopwatch(); true }
         dateView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
         root.addView(clockView)
@@ -683,6 +683,11 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = dp(8) })
         }
         menuItem("ROFI Notes", "Notizen lokal auf diesem Gerät speichern") { showNotes() }
+        menuItem("Einheiten umrechnen", "Länge, Gewicht und Temperatur umrechnen") { showUnitConverter() }
+        menuItem("Zufallszahl", "Eine Zufallszahl mit eigenem Zahlenbereich erzeugen") { showRandomNumber() }
+        menuItem("Termin erstellen", "Einen Termin im Kalender anlegen") { createCalendarEvent() }
+        menuItem("Teilen", "Text oder einen Link über Android teilen") { shareContent() }
+        menuItem("Sprachsuche", "Eine Suche per Sprache starten") { startVoiceSearch() }
         menuItem("Websuche", "Das Internet direkt aus ROFI durchsuchen") { showWebSearch() }
         menuItem("Kalender", "Deinen Android-Kalender öffnen") { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
         menuItem("Uhr & Wecker", "Uhr, Wecker und Timer-App öffnen") { openCategoryApp(Intent.CATEGORY_APP_CLOCK, "Uhr") }
@@ -707,7 +712,7 @@ class MainActivity : Activity() {
         menuItem("Systemeinstellungen", "Alle Android-Systemeinstellungen öffnen") {
             openSettings(Settings.ACTION_SETTINGS)
         }
-        menuItem("Über ROFI", "ROFI OS 0.6.0 · Gesture Edition") { showAbout() }
+        menuItem("Über ROFI", "ROFI OS 0.6.1 · Gesture Edition") { showAbout() }
         val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
         root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
             .apply { topMargin = dp(8) })
@@ -748,6 +753,59 @@ class MainActivity : Activity() {
                 val query = field.text.toString().trim()
                 if (query.isNotEmpty()) openSystemIntent(Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query), "Websuche")
             }.show()
+    }
+    private fun showUnitConverter() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val value = EditText(this).apply { hint = "Wert eingeben"; inputType = 8194; setTextColor(primaryText) }
+        val kind = android.widget.Spinner(this)
+        kind.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, listOf("Kilometer → Meilen","Meilen → Kilometer","Kilogramm → Pfund","Pfund → Kilogramm","Celsius → Fahrenheit","Fahrenheit → Celsius"))
+        val result = TextView(this).apply { setTextColor(primaryText); textSize = 16f; setPadding(0, dp(12), 0, dp(4)) }
+        box.addView(value); box.addView(kind); box.addView(result)
+        android.app.AlertDialog.Builder(this).setTitle("ROFI EINHEITEN").setView(box)
+            .setNegativeButton("Schließen", null).setPositiveButton("Umrechnen", null).create().also { dialog ->
+                dialog.setOnShowListener { dialog.getButton(-1).setOnClickListener {
+                    val n = value.text.toString().replace(",", ".").toDoubleOrNull()
+                    if (n == null) result.text = "Bitte eine gültige Zahl eingeben." else {
+                        val out = when (kind.selectedItemPosition) { 0 -> n * 0.621371; 1 -> n / 0.621371; 2 -> n * 2.20462; 3 -> n / 2.20462; 4 -> n * 9 / 5 + 32; else -> (n - 32) * 5 / 9 }
+                        result.text = String.format(Locale.getDefault(), "Ergebnis: %.3f", out)
+                    }
+                } }
+                dialog.show()
+            }
+    }
+
+    private fun showRandomNumber() {
+        val minField = EditText(this).apply { hint = "Minimum"; setText("1"); inputType = 2; setTextColor(primaryText) }
+        val maxField = EditText(this).apply { hint = "Maximum"; setText("100"); inputType = 2; setTextColor(primaryText) }
+        val result = TextView(this).apply { setTextColor(primaryText); textSize = 22f; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(12)) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), 0, dp(18), 0); addView(minField); addView(maxField); addView(result) }
+        android.app.AlertDialog.Builder(this).setTitle("ROFI ZUFALLSZAHL").setView(box)
+            .setNegativeButton("Schließen", null).setPositiveButton("Generieren", null).create().also { d ->
+                d.setOnShowListener { d.getButton(-1).setOnClickListener {
+                    val a = minField.text.toString().toLongOrNull(); val b = maxField.text.toString().toLongOrNull()
+                    if (a == null || b == null || a > b) result.text = "Zahlenbereich ungültig."
+                    else result.text = java.util.concurrent.ThreadLocalRandom.current().nextLong(a, if (b == Long.MAX_VALUE) b else b + 1).toString()
+                } }; d.show()
+            }
+    }
+
+    private fun createCalendarEvent() {
+        val intent = Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+        openSystemIntent(intent, "Kalender")
+    }
+
+    private fun shareContent() {
+        val field = EditText(this).apply { hint = "Text oder Link eingeben"; setTextColor(primaryText); minLines = 2 }
+        android.app.AlertDialog.Builder(this).setTitle("ROFI TEILEN").setView(field)
+            .setNegativeButton("Abbrechen", null).setPositiveButton("Teilen") { _, _ ->
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, field.text.toString())
+                startActivity(Intent.createChooser(send, "Mit App teilen"))
+            }.show()
+    }
+
+    private fun startVoiceSearch() {
+        val intent = Intent("android.speech.action.RECOGNIZE_SPEECH").putExtra("android.speech.extra.LANGUAGE_MODEL", "free_form")
+        openSystemIntent(intent, "Sprachsuche")
     }
     private fun showNotes() {
         val dialog = Dialog(this)
