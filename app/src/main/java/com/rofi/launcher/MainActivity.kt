@@ -679,6 +679,9 @@ class MainActivity : Activity() {
         }
         menuItem("ROFI Notes", "Notizen lokal auf diesem Gerät speichern") { showNotes() }
         menuItem("Akku & Gerät", "Akkustand, Temperatur und Speicherübersicht") { showDeviceDashboard() }
+        menuItem("Einstellungen", "ROFI-Oberfläche und Gesten konfigurieren") { showLauncherSettings() }
+        menuItem("Taschenrechner", "Grundrechenarten direkt in ROFI") { showCalculator() }
+        menuItem("Timer", "Countdown direkt in ROFI starten") { showTimer() }
         menuItem("App-Übersicht", "Rastergröße und App-Suche einstellen") { showLauncherSettings() }
         menuItem("Benachrichtigungen", "Android-Benachrichtigungseinstellungen öffnen") {
             openSettings("android.settings.APP_NOTIFICATION_SETTINGS")
@@ -819,57 +822,171 @@ class MainActivity : Activity() {
     private fun showLauncherSettings() {
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val scroll = ScrollView(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(24), dp(22), dp(22))
+            background = roundedBackground(backgroundColor, 24)
+        }
+        root.addView(TextView(this).apply {
+            text = "EINSTELLUNGEN"
+            textSize = 25f
+            setTextColor(primaryText)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        })
+        root.addView(TextView(this).apply {
+            text = "ROFI OS PERSONALISIEREN"
+            textSize = 10f
+            letterSpacing = 0.16f
+            setTextColor(secondaryText)
+            setPadding(0, dp(4), 0, dp(20))
+        })
+        fun section(title: String, description: String, action: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBackground(panelColor, 18)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { action() }
+            }
+            card.addView(TextView(this).apply {
+                text = title
+                textSize = 15f
+                setTextColor(primaryText)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            })
+            card.addView(TextView(this).apply {
+                text = description
+                textSize = 11f
+                setTextColor(secondaryText)
+                setPadding(0, dp(4), 0, 0)
+            })
+            root.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(9) })
+        }
+        section("Startbildschirm", "Rastergröße und App-Anordnung ändern") { showGridOptions() }
+        section("Gestensteuerung", "ROFI-Wischgeste und Android-Systemgesten") {
+            android.app.AlertDialog.Builder(this).setTitle("ROFI-Gesten")
+                .setMessage("Vom unteren Bildschirmrand nach oben wischen: ROFI-Kontrollzentrum öffnen. Android verwaltet weiterhin die systemweiten Navigationsgesten.")
+                .setPositiveButton("OK", null).show()
+        }
+        section("Benachrichtigungen", "Benachrichtigungen und App-Berechtigungen verwalten") { openSettings("android.settings.APP_NOTIFICATION_SETTINGS") }
+        section("Anzeige", "Helligkeit und Bildschirmoptionen") { openSettings(Settings.ACTION_DISPLAY_SETTINGS) }
+        section("Datenschutz & Sicherheit", "Android-Berechtigungen und Sicherheitsoptionen") { openSettings(Settings.ACTION_SECURITY_SETTINGS) }
+        section("System", "Weitere Android-Einstellungen") { openSettings(Settings.ACTION_SETTINGS) }
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
+        scroll.addView(root)
+        dialog.setContentView(scroll)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    private fun showGridOptions() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(22), dp(22), dp(20))
             background = roundedBackground(panelColor, 22)
         }
-        root.addView(TextView(this).apply {
-            text = "ROFI EINSTELLUNGEN"
-            textSize = 19f
-            setTextColor(primaryText)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        })
-        root.addView(TextView(this).apply {
-            text = "Spalten in der App-Übersicht"
-            textSize = 12f
-            setTextColor(secondaryText)
-            setPadding(0, dp(14), 0, dp(8))
-        })
-        val choices = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
+        root.addView(TextView(this).apply { text = "APP-RASTER"; textSize = 19f; setTextColor(primaryText) })
+        root.addView(TextView(this).apply { text = "Spalten in der App-Übersicht"; textSize = 12f; setTextColor(secondaryText); setPadding(0, dp(14), 0, dp(8)) })
+        val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         listOf(3, 4, 5).forEach { count ->
             val choice = actionButton(if (appGridColumns == count) "✓" else " ", "$count SPALTEN")
             choice.setOnClickListener {
                 appGridColumns = count
-                getSharedPreferences("rofi_settings", MODE_PRIVATE).edit()
-                    .putInt("app_grid_columns", count).apply()
+                getSharedPreferences("rofi_settings", MODE_PRIVATE).edit().putInt("app_grid_columns", count).apply()
                 Toast.makeText(this, "App-Raster auf $count Spalten gesetzt", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
-            choices.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                setMargins(dp(3), 0, dp(3), 0)
-            })
+            choices.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
         }
         root.addView(choices)
         val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
-        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
-            .apply { topMargin = dp(14) })
+        root.addView(close, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(14) })
         dialog.setContentView(root)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
-        dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)),
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)), ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
+    private fun showCalculator() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(18)); background = roundedBackground(panelColor, 22) }
+        root.addView(TextView(this).apply { text = "ROFI RECHNER"; textSize = 21f; setTextColor(primaryText) })
+        fun field(h: String) = EditText(this).apply {
+            hint = h
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            setHintTextColor(secondaryText); setTextColor(primaryText); background = roundedBackground(tileColor, 14); setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        val aField = field("Erste Zahl"); val bField = field("Zweite Zahl")
+        root.addView(aField, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(14) })
+        root.addView(bField, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8) })
+        val result = TextView(this).apply { text = "Ergebnis erscheint hier"; textSize = 18f; setTextColor(primaryText); setPadding(0, dp(18), 0, dp(18)) }
+        root.addView(result)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("+", "−", "×", "÷").forEach { op ->
+            val b = actionButton("", op)
+            b.setOnClickListener {
+                val a = aField.text.toString().replace(',', '.').toDoubleOrNull()
+                val c = bField.text.toString().replace(',', '.').toDoubleOrNull()
+                result.text = if (a == null || c == null) "Bitte zwei gültige Zahlen eingeben."
+                else if (op == "÷" && c == 0.0) "Division durch null ist nicht möglich."
+                else {
+                    val v = when (op) { "+" -> a + c; "−" -> a - c; "×" -> a * c; else -> a / c }
+                    "Ergebnis: " + String.format(Locale.getDefault(), "%.8f", v).trimEnd('0').trimEnd(',')
+                }
+            }
+            row.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
+        }
+        root.addView(row)
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(12) })
+        dialog.setContentView(root); dialog.window?.setBackgroundDrawableResource(android.R.color.transparent); dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)), ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
+    private fun showTimer() {
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(18)); background = roundedBackground(panelColor, 22) }
+        root.addView(TextView(this).apply { text = "ROFI TIMER"; textSize = 21f; setTextColor(primaryText) })
+        val minutes = EditText(this).apply { hint = "Minuten"; inputType = android.text.InputType.TYPE_CLASS_NUMBER; setHintTextColor(secondaryText); setTextColor(primaryText); background = roundedBackground(tileColor, 14); setPadding(dp(14), dp(10), dp(14), dp(10)) }
+        root.addView(minutes, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(14) })
+        val status = TextView(this).apply { text = "Countdown nicht gestartet"; textSize = 17f; setTextColor(primaryText); setPadding(0, dp(16), 0, dp(16)) }
+        root.addView(status)
+        var timer: android.os.CountDownTimer? = null
+        val start = actionButton("▶", "TIMER STARTEN")
+        start.setOnClickListener {
+            val mins = minutes.text.toString().toLongOrNull()
+            if (mins == null || mins !in 1..1440) status.text = "Bitte 1 bis 1440 Minuten eingeben."
+            else {
+                timer?.cancel(); start.isEnabled = false
+                timer = object : android.os.CountDownTimer(mins * 60_000L, 1000L) {
+                    override fun onTick(left: Long) {
+                        val total = left / 1000
+                        status.text = String.format(Locale.getDefault(), "Verbleibend: %02d:%02d", total / 60, total % 60)
+                    }
+                    override fun onFinish() { status.text = "Timer beendet."; start.isEnabled = true; Toast.makeText(this@MainActivity, "ROFI-Timer beendet", Toast.LENGTH_LONG).show() }
+                }.start()
+            }
+        }
+        root.addView(start, LinearLayout.LayoutParams(-1, dp(48)))
+        val close = actionButton("×", "SCHLIESSEN").apply { setOnClickListener { timer?.cancel(); dialog.dismiss() } }
+        root.addView(close, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+        dialog.setOnDismissListener { timer?.cancel() }
+        dialog.setContentView(root); dialog.window?.setBackgroundDrawableResource(android.R.color.transparent); dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(260)), ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun showAbout() {
         android.app.AlertDialog.Builder(this)
             .setTitle("ROFI OS 0.4.0")
-            .setMessage("Gesture Edition\n\nEine moderne Android-Launcher-Oberfläche mit Favoriten, App-Suche, Kontrollzentrum, Notizen und Geräteübersicht. Android bleibt das zugrunde liegende Betriebssystem.")
+            .setMessage("Gesture Edition\n\nMit Favoriten, App-Suche, Kontrollzentrum, Notizen, Geräteübersicht, Einstellungen, Rechner und Timer. Android bleibt das zugrunde liegende Betriebssystem.")
             .setPositiveButton("OK", null)
             .show()
     }
