@@ -682,6 +682,26 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(8) })
         }
+        menuItem("Hintergrundbild", "Hintergrund des Android-Startbildschirms ändern") { openSystemIntent(Intent(Intent.ACTION_SET_WALLPAPER), "Hintergrundbild") }
+        menuItem("Ton & Vibration", "Klingeltöne, Medienlautstärke und Vibration verwalten") { openSettings("android.settings.SOUND_SETTINGS") }
+        menuItem("Standort", "Standortdienste und Standortzugriff verwalten") { openSettings("android.settings.LOCATION_SOURCE_SETTINGS") }
+        menuItem("Speicher", "Speicherplatz und Speicherverwaltung öffnen") { openSettings("android.settings.INTERNAL_STORAGE_SETTINGS") }
+        menuItem("Datum & Uhrzeit", "Zeitzone, Uhrzeit und Datumsformat einstellen") { openSettings("android.settings.DATE_SETTINGS") }
+        menuItem("Bedienungshilfen", "Systemweite Bedienungshilfen konfigurieren") { openSettings("android.settings.ACCESSIBILITY_SETTINGS") }
+        menuItem("Sprache & Eingabe", "Sprache, Tastatur und Eingabemethoden verwalten") { openSettings("android.settings.INPUT_METHOD_SETTINGS") }
+        menuItem("Sicherheit", "Sperrbildschirm und Sicherheitsoptionen öffnen") { openSettings(Settings.ACTION_SECURITY_SETTINGS) }
+        menuItem("App-Berechtigungen", "Zugriffsrechte installierter Apps verwalten") { openSettings("android.settings.MANAGE_APPLICATIONS_SETTINGS") }
+        menuItem("Standard-Apps", "Standardbrowser, Telefon- und andere Apps festlegen") { openSettings("android.settings.MANAGE_DEFAULT_APPS_SETTINGS") }
+        menuItem("Bildschirm übertragen", "Verfügbare Cast- und Bildschirmfreigabeoptionen öffnen") { openSettings("android.settings.CAST_SETTINGS") }
+        menuItem("Drucken", "Druckdienste und Druckaufträge verwalten") { openSettings("android.settings.ACTION_PRINT_SETTINGS") }
+        menuItem("NFC", "NFC-Einstellungen öffnen, sofern vorhanden") { openSettings("android.settings.NFC_SETTINGS") }
+        menuItem("Datennutzung", "Mobilen Datenverbrauch anzeigen") { openSettings("android.settings.DATA_USAGE_SETTINGS") }
+        menuItem("VPN", "VPN-Verbindungen verwalten") { openSettings("android.settings.VPN_SETTINGS") }
+        menuItem("Hotspot", "Mobiler Hotspot und Tethering") { openSettings("android.settings.TETHER_SETTINGS") }
+        menuItem("Bildschirm-Timeout", "Automatische Displaysperre konfigurieren") { openSettings("android.settings.DISPLAY_SETTINGS") }
+        menuItem("ROFI App-Info", "Berechtigungen, Speicher und Benachrichtigungen für ROFI") { openSystemIntent(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")), "ROFI App-Info") }
+        menuItem("Text-Werkzeug", "Zeichen, Wörter und Absätze zählen") { showTextTools() }
+        menuItem("Prozent-Rechner", "Prozentwert und prozentuale Änderung berechnen") { showPercentageCalculator() }
         menuItem("ROFI Notes", "Notizen lokal auf diesem Gerät speichern") { showNotes() }
         menuItem("Einheiten umrechnen", "Länge, Gewicht und Temperatur umrechnen") { showUnitConverter() }
         menuItem("Zufallszahl", "Eine Zufallszahl mit eigenem Zahlenbereich erzeugen") { showRandomNumber() }
@@ -1142,10 +1162,79 @@ class MainActivity : Activity() {
         dialog.setOnDismissListener { chronometer.stop() }
     }
 
+    private fun showTextTools() {
+        val input = EditText(this).apply {
+            hint = "Text hier eingeben oder einfügen"
+            setHintTextColor(secondaryText)
+            setTextColor(primaryText)
+            gravity = Gravity.TOP or Gravity.START
+            minLines = 6
+        }
+        val stats = TextView(this).apply {
+            setTextColor(primaryText)
+            textSize = 14f
+            text = "Noch kein Text eingegeben"
+            setPadding(0, dp(12), 0, 0)
+        }
+        fun updateStats() {
+            val value = input.text.toString()
+            val words = value.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+            stats.text = "Zeichen: ${value.length}\nZeichen ohne Leerzeichen: ${value.count { !it.isWhitespace() }}\nWörter: ${if (value.isBlank()) 0 else words}\nAbsätze: ${if (value.isBlank()) 0 else value.split(Regex("\\n\\s*\\n")).size}"
+        }
+        input.addTextChangedListener(SimpleTextWatcher { updateStats() })
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+            addView(input)
+            addView(stats)
+        }
+        android.app.AlertDialog.Builder(this).setTitle("ROFI TEXT-WERKZEUG")
+            .setView(box).setPositiveButton("Fertig", null).show()
+    }
+
+    private fun showPercentageCalculator() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+        }
+        fun numberField(hintText: String) = EditText(this).apply {
+            hint = hintText
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            setHintTextColor(secondaryText)
+            setTextColor(primaryText)
+        }
+        val percent = numberField("Prozent (z. B. 15)")
+        val base = numberField("Ausgangswert (z. B. 200)")
+        val result = TextView(this).apply {
+            text = "Ergebnis erscheint hier"
+            textSize = 16f
+            setTextColor(primaryText)
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        box.addView(percent)
+        box.addView(base)
+        box.addView(result)
+        android.app.AlertDialog.Builder(this).setTitle("ROFI PROZENT-RECHNER")
+            .setView(box)
+            .setNegativeButton("Schließen", null)
+            .setPositiveButton("Berechnen", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(-1).setOnClickListener {
+                        val p = percent.text.toString().replace(',', '.').toDoubleOrNull()
+                        val b = base.text.toString().replace(',', '.').toDoubleOrNull()
+                        result.text = if (p == null || b == null) "Bitte gültige Zahlen eingeben."
+                        else String.format(Locale.getDefault(), "%.4f %% von %.4f = %.4f", p, b, p * b / 100.0)
+                    }
+                }
+                dialog.show()
+            }
+    }
+
     private fun showAbout() {
         android.app.AlertDialog.Builder(this)
-            .setTitle("ROFI OS 0.6.0")
-            .setMessage("Gesture Edition\n\nMit Favoriten, App-Suche, Kontrollzentrum, Notizen, Geräteübersicht, Einstellungen, Rechner, Timer und Stoppuhr. Android bleibt das zugrunde liegende Betriebssystem.")
+            .setTitle("ROFI OS 0.7.0")
+            .setMessage("Gesture Edition\n\nMit App-Suche, Favoriten, Kontrollzentrum, Notizen, Geräteübersicht, Rechner, Timer, Stoppuhr, Einheiten-Umrechner, Text-Werkzeug, Prozent-Rechner und erweiterten Systemverknüpfungen. Android bleibt das zugrunde liegende Betriebssystem.")
             .setPositiveButton("OK", null)
             .show()
     }
