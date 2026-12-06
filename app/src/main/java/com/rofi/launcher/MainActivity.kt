@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
         }
-        clockView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_ALARM, "Uhr") }
+        clockView.setOnClickListener { openSystemIntent(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS), "Uhr") }
         clockView.setOnLongClickListener { showStopwatch(); true }
         dateView.setOnClickListener { openCategoryApp(Intent.CATEGORY_APP_CALENDAR, "Kalender") }
         root.addView(clockView)
