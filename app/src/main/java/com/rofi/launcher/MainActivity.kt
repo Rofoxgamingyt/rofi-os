@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
     private var quickDialog: Dialog? = null
     private var downY = 0f
     private var flashlightOn = false
+    private var brightnessPermissionRequested = false
 
     private val clockHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
@@ -75,6 +77,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        brightnessPermissionRequested = false
         if (::favoritesBar.isInitialized) {
             loadApps()
             refreshQuickPanelIfOpen()
@@ -390,6 +393,14 @@ class MainActivity : Activity() {
         addSliderSection(content, "Helligkeit", 255, getBrightness()) { value ->
             if (Settings.System.canWrite(this)) {
                 Settings.System.putInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, value.coerceIn(10, 255))
+            } else if (!brightnessPermissionRequested) {
+                brightnessPermissionRequested = true
+                Toast.makeText(this, "Bitte ROFI die Berechtigung für Helligkeit geben", Toast.LENGTH_LONG).show()
+                try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    openSettings(Settings.ACTION_DISPLAY_SETTINGS)
+                }
             }
         }
         val audio = getSystemService(AUDIO_SERVICE) as AudioManager
